@@ -16,7 +16,7 @@ const { seo } = Astro.props
 
 <html
     lang='en'
-    class='antialiased overflow-x-clip overscroll-y-none bg-bg text-text tracking-tight scroll-smooth'
+    class='antialiased overflow-x-hidden overscroll-y-none bg-bg text-text tracking-tight scroll-smooth'
 >
     <head>
         <Font cssVariable='--font-monument-extended' />
@@ -46,7 +46,7 @@ const { seo } = Astro.props
         />
         <Seo seo={seo} />
     </head>
-    <body class='w-svw min-h-svh flex flex-col relative'>
+    <body class='banner-viewport flex flex-col relative'>
         <slot />
     </body>
 </html>

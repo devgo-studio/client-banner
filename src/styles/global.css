@@ -104,30 +104,26 @@
         @apply bg-bg-secondary/10 border border-bg-secondary/20 rounded-lg;
     }
 
-    /* NEW: entrance animations */
+    /* Entrance animations */
     .hero-wrapper {
         animation: hero-wrapper-in 1s cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
     }
 
     .hero-section {
-        animation: hero-fade-up 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+        animation: hero-fade-up 900ms cubic-bezier(0.16, 1, 0.3, 1) var(--hero-delay, 0ms) both;
     }
 
-    .hero-section:nth-of-type(1) { animation-delay: 180ms; }
-    .hero-section:nth-of-type(2) { animation-delay: 320ms; }
-    .hero-section:nth-of-type(3) { animation-delay: 460ms; }
-
     .hero-line {
-        animation: hero-line-scale 700ms cubic-bezier(0.25, 1, 0.5, 1) both;
+        animation: hero-line-scale 700ms cubic-bezier(0.25, 1, 0.5, 1) var(--hero-delay, 0ms) both;
         transform-origin: left;
     }
 
-    .hero-line:first-of-type { animation-delay: 500ms; }
-    .hero-line:last-of-type { animation-delay: 700ms; }
-
     .hero-dot {
-        animation: hero-dot-pop 500ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+        animation: hero-dot-pop 500ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--hero-delay, 0ms) both;
     }
+
+    /* Safari needs the -webkit- prefix for backdrop-filter; applied inline on cards
+       because the CSS build strips the prefixed declaration. */
 
     @media (prefers-reduced-motion: reduce) {
         .hero-wrapper,
@@ -136,5 +132,26 @@
         .hero-dot {
             animation: none !important;
         }
+    }
+}
+
+/* Viewport units fall back to vh/vw where svh/svw is unsupported (older Safari/Firefox). */
+.banner-viewport {
+    width: 100vw;
+    min-height: 100vh;
+}
+
+.banner-main {
+    min-height: 100vh;
+}
+
+@supports (height: 100svh) {
+    .banner-viewport {
+        width: 100svw;
+        min-height: 100svh;
+    }
+
+    .banner-main {
+        min-height: 100svh;
     }
 }
