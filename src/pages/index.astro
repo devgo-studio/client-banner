@@ -29,6 +29,7 @@ const seoProps = {
     <!-- Full-viewport video + halftone background -->
     <DitheredVideoBackground
         src="/bg-fish.mp4"
+        poster="/bg-fish-poster.webp"
         mode="dots"
         cellSize={10}
         playbackRate={.35}
@@ -62,17 +63,17 @@ const seoProps = {
                     </div>
 
                     <!-- Client name -->
-                    <p class="font-head uppercase text-4xl sm:text-5xl md:text-6xl lg:text-7xl text-text leading-[0.825] tracking-tight">
+                    <h1 class="font-head uppercase text-4xl sm:text-5xl md:text-6xl lg:text-7xl text-text leading-[0.825] tracking-tight">
                         {clientName || "TBA"}
-                    </p>
+                    </h1>
 
                     <!-- Status compact line below name -->
                     <div class="flex items-center gap-3 mt-5 md:mt-6">
                         <span class="text-accent/40 text-[10px] uppercase tracking-[0.25em] font-sans font-semibold">Status</span>
                         <span class="h-px w-5 bg-accent/20"></span>
-                        <h1 class="font-head uppercase text-sm sm:text-base md:text-lg text-text/70 tracking-tight leading-none">
+                        <p class="font-head uppercase text-sm sm:text-base md:text-lg text-text/70 tracking-tight leading-none">
                             Under Development
-                        </h1>
+                        </p>
                     </div>
                 </div>
 

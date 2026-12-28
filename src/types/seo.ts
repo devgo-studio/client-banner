@@ -8,6 +8,7 @@ export interface SEOProps {
   modifiedTime?: string;
   author?: string;
   keywords?: string[];
+  robots?: string;
 }
 
 export interface OrganizationSchema {

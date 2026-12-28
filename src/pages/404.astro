@@ -7,12 +7,14 @@ const seoProps = {
     description: "The page you're looking for doesn't exist. Return to DEVGO Studio.",
     keywords: ["devgo", "studio", "404", "not found"],
     type: "website" as const,
+    robots: "noindex, follow",
 };
 ---
 
 <BaseLayout seo={seoProps}>
     <DitheredVideoBackground
-        src="/banner-bg.webm"
+        src="/bg-fish.mp4"
+        poster="/bg-fish-poster.webp"
         mode="dots"
         cellSize={10}
         ditherStrength={0.6}

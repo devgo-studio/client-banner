@@ -7,13 +7,24 @@
   Cache-Control: public, max-age=604800
 /favicon.svg
   Cache-Control: public, max-age=604800
+/apple-touch-icon.png
+  Cache-Control: public, max-age=604800
+/icon-192.png
+  Cache-Control: public, max-age=604800
+/icon-512.png
+  Cache-Control: public, max-age=604800
+/manifest.webmanifest
+  Cache-Control: public, max-age=604800
+/bg-fish.mp4
+  Cache-Control: public, max-age=604800
+/bg-fish-poster.webp
+  Cache-Control: public, max-age=604800
 /og-image.png
   Cache-Control: public, max-age=86400
-/banner-bg.webm
-  Cache-Control: public, max-age=604800
 
 # Security headers for all routes
 /*
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
