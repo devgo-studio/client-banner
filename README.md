@@ -7,13 +7,13 @@ A self-contained **"Under Development" splash page** for [DEVGO Studio](https://
 ## ✨ Features
 
 - **Editorial card layout** — Client name, status, about blurb, contact, and DEVGO Studio branding in a single elegant composition.
-- **WebGL dithered video background** — Muted background video processed through a real-time Bayer-ordered dither shader with dot, line, or crosshatch modes. Pattern locks to screen pixels for crisp edges.
+- **WebGL dithered video background** — Muted background video processed through a real-time Bayer-ordered dither shader with dot, line, or crosshatch modes. Pattern locks to screen pixels for crisp edges. The clip is a seamless ping-pong (forward then reversed) so the loop rubber-bands instead of jumping back to the start.
 - **Build-time OG image generation** — Uses [Satori](https://github.com/vercel/satori) + [Sharp](https://sharp.pixelplumbing.com/) to generate `public/og-image.png` at build time, mirroring the editorial card aesthetic.
 - **Per-client configuration** — Client name, contact email, and phone are driven by environment variables. Swap the `.env` file per deployment.
 - **Full SEO suite** — JSON-LD structured data (Organization, WebSite, LocalBusiness, BreadcrumbList), Open Graph tags, Twitter Cards, canonical URLs, and sitemaps.
 - **Entrance animations** — Staggered CSS animations with reduced-motion support.
-- **404 page** — Branded error page with the same halftone background and editorial styling.
-- **Web app manifest** — Installable as a standalone PWA with dark theme colors.
+- **404 page** — Branded `noindex` error page with the same halftone background and editorial styling.
+- **Brand icons** — DEVGO mark as SVG, multi-resolution `favicon.ico` (16/32/48), PNG app icons, Apple touch icon, and a PWA manifest.
 - **AI crawler governance** — `robots.txt` explicitly allows GPTBot, ChatGPT-User, Claude-Web, Google-Extended, and other AI crawlers.
 - **Custom fonts** — MonumentExtended (headings) via local font provider, Montserrat Variable (body) via Fontsource.
 
@@ -21,7 +21,7 @@ A self-contained **"Under Development" splash page** for [DEVGO Studio](https://
 
 ## 🚀 Quick Start
 
-**Prerequisites:** [Bun](https://bun.sh) (or Node.js ≥22.12.0)
+**Prerequisites:** [Bun](https://bun.sh) and Node.js ≥22.23.4 (Astro 7 engine floor)
 
 ```bash
 # Install dependencies
@@ -71,11 +71,13 @@ Copy `.env.example` to `.env` and fill in your values:
 ```text
 client-banner/
 ├── public/                          # Static assets served at /
-│   ├── _headers                     # Cloudflare headers config
-│   ├── bg-fish.mp4                  # Background video for the halftone shader
-│   ├── favicon.ico / favicon.svg    # Favicons
-│   ├── manifest.webmanifest         # PWA manifest
-│   └── fonts/                       # Reserved font directory
+│   ├── _headers                     # Cloudflare cache + security headers
+│   ├── bg-fish.mp4                  # Palindromic ping-pong background video (silent)
+│   ├── bg-fish-poster.webp          # First-paint poster for the video
+│   ├── favicon.svg / favicon.ico    # DEVGO mark (ico: 16/32/48)
+│   ├── apple-touch-icon.png         # 180x180
+│   ├── icon-192.png / icon-512.png  # PWA manifest icons
+│   └── manifest.webmanifest         # PWA manifest
 ├── scripts/
 │   └── generate-og-image.mjs        # Build-time OG image generator (Satori + Sharp)
 ├── src/
@@ -87,13 +89,13 @@ client-banner/
 │   │   ├── DitheredVideoBackground.astro  # WebGL halftone video component
 │   │   └── seo.astro                      # SEO head tags + JSON-LD schema
 │   ├── layouts/
-│   │   └── BaseLayout.astro               # Root HTML shell (fonts, meta, A/B variant init)
+│   │   └── BaseLayout.astro               # Root HTML shell (fonts, favicons, meta)
 │   ├── pages/
 │   │   ├── index.astro                    # Main splash page
-│   │   ├── 404.astro                      # Custom 404 page
+│   │   ├── 404.astro                      # Custom noindex 404 page
 │   │   └── robots.txt.ts                  # Dynamic robots.txt with AI crawler rules
 │   ├── styles/
-│   │   ├── global.css                     # Tailwind theme, animations, A/B variant CSS
+│   │   ├── global.css                     # Tailwind theme, entrance animations
 │   │   ├── montserrat-latin.css           # Montserrat variable font subset
 │   │   └── montserrat-latin-ext.css       # Montserrat extended subset
 │   └── types/
@@ -109,7 +111,7 @@ client-banner/
 
 ## 🎨 The Halftone Video Background
 
-The `DitheredVideoBackground` component renders a muted `<video>` element that drives a WebGL fragment shader. The shader:
+The `DitheredVideoBackground` component renders a muted `<video>` element that drives a WebGL fragment shader. The clip (`bg-fish.mp4`) is encoded as a palindrome — the source plays forward, then the same frames play in reverse — so its native `loop` rubber-bands instead of cutting back to frame 1. It is re-encoded silent and without audio track; poster `bg-fish-poster.webp` shows before the first frame decodes. The shader:
 
 1. **Samples video luminance** — Converts RGB to perceptual brightness.
 2. **Applies a Bayer-ordered dither matrix** — 4×4 Bayer pattern normalised to 0–1.
@@ -131,9 +133,19 @@ The `DitheredVideoBackground` component renders a muted `<video>` element that d
 | `playbackRate`   | `number`                            | `0.5`        | Video playback speed                                            |
 | `coverFit`       | `boolean`                           | `true`       | Match shader UVs to CSS `object-fit: cover`                     |
 | `poster`         | `string`                            | —            | Poster image before video loads                                 |
-| `class`          | `string`                            | `""`         | Extra CSS classes                                               |
+| `class`          | `string`                            | `""`         | Positioning/layout classes for the wrapper, e.g. `"fixed inset-0 w-full h-full"` |
 
-The component respects `prefers-reduced-motion: reduce` — disables the video and canvas, showing a static accent glow instead.
+The component respects `prefers-reduced-motion: reduce` — disables the video and canvas, showing a static accent glow instead. If WebGL is unavailable, the plain `<video>` is shown in its place.
+
+To rebuild the ping-pong clip from a normal forward clip and regenerate its poster:
+
+```sh
+ffmpeg -y -i input.mp4 -filter_complex "[0:v]split[a][b];[b]reverse[r];[a][r]concat=n=2:v=1:a=0[v]" \
+  -map "[v]" -an -c:v libx264 -preset slow -crf 23 -pix_fmt yuv420p -movflags +faststart -r 25 public/bg-fish.mp4
+ffmpeg -y -ss 2 -i public/bg-fish.mp4 -frames:v 1 -c:v libwebp -quality 72 public/bg-fish-poster.webp
+```
+
+(The poster command needs an ffmpeg build with `libwebp`; otherwise export a PNG frame and convert it with Sharp.)
 
 ---
 
@@ -157,17 +169,16 @@ The `seo.astro` component injects:
 - **Open Graph** — `og:title`, `og:description`, `og:image`, `og:type`, `og:url`, `og:site_name`, `og:locale`.
 - **Twitter Cards** — `summary_large_image` with `twitter:site` and `twitter:creator`.
 - **Standard meta** — `description`, `keywords`, `author`, `robots`, `theme-color`, `color-scheme`.
-- **Canonical URL** — Per-page canonical link.
-- **hreflang** — `en` + `x-default` alternates.
+- **Canonical URL** — Per-page canonical link; the 404 page passes `robots: "noindex, follow"` and omits canonical/hreflang.
+- **hreflang** — `en` + `x-default` alternates (indexable pages only).
 - **Sitemap** — Auto-generated by `@astrojs/sitemap` at `/sitemap-index.xml`.
+- **robots.txt** — Dynamic route allowing all crawlers (including named AI crawlers) and pointing at the sitemap; `/_astro/` is not blocked so crawlers can read CSS/JS.
 
 ---
 
 ## ⚡ Deployment
 
-The project is designed for deployment on **Cloudflare Workers** using Astro's Cloudflare adapter. The `public/_headers` file configures Cloudflare-specific HTTP headers.
-
-For other platforms, standard Astro deployment applies — the production build outputs static HTML to `dist/`.
+The production build outputs static HTML to `dist/`. The committed deployment path is Nixpacks/Dokploy via `bun start` (`astro preview --host 0.0.0.0 --port 4321`), with `SITE_URL` set in the environment. `public/_headers` adds cache and security headers on hosts that honour it (Cloudflare Pages, Netlify); on other hosts configure the equivalent headers at the proxy.
 
 ---
 
@@ -175,15 +186,14 @@ For other platforms, standard Astro deployment applies — the production build 
 
 | Layer      | Technology                                                                             |
 | :--------- | :------------------------------------------------------------------------------------- |
-| Framework  | [Astro 6](https://astro.build)                                                         |
+| Framework  | [Astro 7](https://astro.build)                                                         |
 | Styling    | [Tailwind CSS v4](https://tailwindcss.com) + `@tailwindcss/typography`                 |
 | TypeScript | TypeScript 6 (Astro strict preset)                                                     |
 | Fonts      | MonumentExtended (local), [Montserrat Variable](https://fontsource.org)                |
 | OG Images  | [Satori](https://github.com/vercel/satori) + [Sharp](https://sharp.pixelplumbing.com/) |
 | WebGL      | Raw WebGL 1.0 fragment shader (no dependencies)                                        |
-| Runtime    | Bun or Node.js ≥22.12.0                                                                |
-| Icons      | [Lucide Astro](https://lucide.dev)                                                     |
-| Deployment | Cloudflare Workers (or any static host)                                                |
+| Runtime    | Bun or Node.js ≥22.23.4                                                                |
+| Deployment | Static output, Nixpacks/Dokploy (`bun start`)                                          |
 
 ---
 

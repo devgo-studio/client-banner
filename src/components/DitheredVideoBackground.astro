@@ -18,7 +18,7 @@
  *   - highlightCeil  Luminance above this value fades the pattern out,
  *                     suppressing noisy halftone on specular highlights (0..1, default: 0.85)
  *   - playbackRate   Video playback speed (default: 0.5)
- *   - class          Extra CSS classes for the wrapper
+ *   - class          Positioning/layout classes for the wrapper (e.g. "fixed inset-0 w-full h-full")
  */
 interface Props {
     src: string
@@ -65,7 +65,7 @@ const modeVal = mode === "lines" ? 1 : mode === "crosshatch" ? 2 : 0
 ---
 
 <div
-    class={`dither-video-wrapper absolute inset-0 w-full h-full overflow-hidden ${className}`}
+    class={`dither-video-wrapper overflow-hidden ${className}`}
     aria-hidden="true"
     role="presentation"
     data-src={src}
@@ -93,7 +93,6 @@ const modeVal = mode === "lines" ? 1 : mode === "crosshatch" ? 2 : 0
         loop
         playsinline
         preload="metadata"
-        crossorigin="anonymous"
     />
     <canvas class="absolute inset-0 w-full h-full block z-10" />
 
@@ -341,12 +340,19 @@ const modeVal = mode === "lines" ? 1 : mode === "crosshatch" ? 2 : 0
         const highlightCeil = parseFloat(wrapper.dataset.highlightCeil || "0.85")
         const playbackRate = parseFloat(wrapper.dataset.playbackRate || "0.5")
 
-        /* ---- Set playback rate for slower motion ---- */
-        try {
-            video.playbackRate = playbackRate
-        } catch {
-            // playbackRate unsupported on this browser
+        /* ---- Muted playback, reduced speed, autoplay ---- */
+        video.muted = true
+        const applyPlaybackRate = () => {
+            try {
+                video.playbackRate = playbackRate
+            } catch {
+                // playbackRate unsupported on this browser
+            }
         }
+        applyPlaybackRate()
+        video.addEventListener("loadedmetadata", applyPlaybackRate, { once: true })
+        video.addEventListener("play", applyPlaybackRate)
+        video.play().catch(() => {})
 
         /* ---- WebGL context with alpha compositing ---- */
         const gl = canvas.getContext("webgl", {
@@ -356,6 +362,7 @@ const modeVal = mode === "lines" ? 1 : mode === "crosshatch" ? 2 : 0
         })
         if (!gl) {
             console.warn("WebGL not available — falling back to plain video.")
+            video.style.opacity = "1"
             return
         }
 
@@ -436,31 +443,38 @@ const modeVal = mode === "lines" ? 1 : mode === "crosshatch" ? 2 : 0
 
         /* ---- Render loop ---- */
         let rafId = 0
+        let rendering = false
 
         function render() {
-            if (video!.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-                try {
-                    gl!.bindTexture(gl!.TEXTURE_2D, texture)
-                    gl!.texImage2D(
-                        gl!.TEXTURE_2D,
-                        0,
-                        gl!.RGBA,
-                        gl!.RGBA,
-                        gl!.UNSIGNED_BYTE,
-                        video!
-                    )
-                    gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4)
-                } catch (e) {
-                    // Video frame not yet available for upload — skip silently
+            if (rendering) return
+            rendering = true
+            const frame = () => {
+                if (video!.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+                    try {
+                        gl!.bindTexture(gl!.TEXTURE_2D, texture)
+                        gl!.texImage2D(
+                            gl!.TEXTURE_2D,
+                            0,
+                            gl!.RGBA,
+                            gl!.RGBA,
+                            gl!.UNSIGNED_BYTE,
+                            video!
+                        )
+                        gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4)
+                    } catch {
+                        // Video frame not yet available for upload — skip silently
+                    }
                 }
+                rafId = requestAnimationFrame(frame)
             }
-            rafId = requestAnimationFrame(render)
+            rafId = requestAnimationFrame(frame)
         }
 
         /* ---- Pause rendering when tab is hidden ---- */
         function handleVisibilityChange() {
             if (document.hidden) {
                 cancelAnimationFrame(rafId)
+                rendering = false
                 video!.pause()
             } else {
                 video!.play().catch(() => {})
@@ -479,13 +493,15 @@ const modeVal = mode === "lines" ? 1 : mode === "crosshatch" ? 2 : 0
         /* ---- Cleanup on Astro page transitions ---- */
         const cleanup = () => {
             cancelAnimationFrame(rafId)
+            rendering = false
             window.removeEventListener("resize", resize)
             document.removeEventListener("visibilitychange", handleVisibilityChange)
+            const shaders = gl!.getAttachedShaders(program) ?? []
             gl!.deleteProgram(program)
-            gl!.deleteShader(gl!.getAttachedShaders(program)![0])
-            gl!.deleteShader(gl!.getAttachedShaders(program)![1])
+            shaders.forEach((shader) => gl!.deleteShader(shader))
             gl!.deleteBuffer(buffer)
             gl!.deleteTexture(texture)
+            video!.pause()
         }
         document.addEventListener("astro:before-swap", cleanup, { once: true })
     }
