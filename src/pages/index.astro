@@ -49,14 +49,14 @@ const seoProps = {
 
     <!-- Main content -->
     <main
-        class="relative z-30 flex-1 flex items-center justify-center min-h-svh w-full px-5 py-10 md:px-10 md:py-16"
+        class="banner-main relative z-30 flex-1 flex items-center justify-center w-full px-5 py-10 md:px-10 md:py-16"
     >
         <div class="w-full max-w-4xl hero-wrapper">
             <!-- Unified editorial card -->
-            <div class="border border-accent/15 bg-bg/80 backdrop-blur-[3px] overflow-hidden transition-all duration-500 hover:border-accent/25 hover:bg-bg">
+            <div class="border border-accent/15 bg-bg/80 overflow-hidden transition-all duration-500 hover:border-accent/25 hover:bg-bg" style="-webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px)">
 
                 <!-- Top section: Client + Status -->
-                <div class="p-6 md:p-10 lg:p-14 hero-section">
+                <div class="p-6 md:p-10 lg:p-14 hero-section" style="--hero-delay: 180ms">
                     <!-- Client label -->
                     <div class="flex items-center gap-2.5 mb-5">
                         <span class="text-accent/45 text-[10px] uppercase tracking-[0.28em] font-sans font-semibold">Client</span>
@@ -78,10 +78,10 @@ const seoProps = {
                 </div>
 
                 <!-- Divider -->
-                <div class="mx-6 md:mx-10 lg:mx-14 h-px bg-accent/8 hero-line"></div>
+                <div class="mx-6 md:mx-10 lg:mx-14 h-px bg-accent/8 hero-line" style="--hero-delay: 500ms"></div>
 
                 <!-- Middle section: About -->
-                <div class="p-6 md:p-10 lg:p-14 grid grid-cols-1 md:grid-cols-5 gap-6 md:gap-10 hero-section">
+                <div class="p-6 md:p-10 lg:p-14 grid grid-cols-1 md:grid-cols-5 gap-6 md:gap-10 hero-section" style="--hero-delay: 320ms">
                     <div class="md:col-span-1">
                         <div class="flex items-center gap-2.5 mb-0 md:mb-0">
                             <span class="text-accent/45 text-[10px] uppercase tracking-[0.28em] font-sans font-semibold">About</span>
@@ -95,10 +95,10 @@ const seoProps = {
                 </div>
 
                 <!-- Divider -->
-                <div class="mx-6 md:mx-10 lg:mx-14 h-px bg-accent/8 hero-line"></div>
+                <div class="mx-6 md:mx-10 lg:mx-14 h-px bg-accent/8 hero-line" style="--hero-delay: 700ms"></div>
 
                 <!-- Bottom section: Contact + Studio -->
-                <div class="p-6 md:p-10 lg:p-14 flex flex-col md:flex-row md:items-end md:justify-between gap-8 md:gap-12 hero-section">
+                <div class="p-6 md:p-10 lg:p-14 flex flex-col md:flex-row md:items-end md:justify-between gap-8 md:gap-12 hero-section" style="--hero-delay: 460ms">
                     <!-- Contact -->
                     <div class="flex-1">
                         <div class="flex items-center gap-2.5 mb-5">

@@ -150,7 +150,11 @@ const modeVal = mode === "lines" ? 1 : mode === "crosshatch" ? 2 : 0
     //  FRAGMENT SHADER  —  Bayer ordered dither + variable halftone dots/lines
     // ─────────────────────────────────────────────────────────────────────────
     const FRAGMENT_SHADER = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
         precision highp float;
+        #else
+        precision mediump float;
+        #endif
 
         uniform sampler2D u_video;
         uniform vec2  u_resolution;
@@ -352,17 +356,33 @@ const modeVal = mode === "lines" ? 1 : mode === "crosshatch" ? 2 : 0
         applyPlaybackRate()
         video.addEventListener("loadedmetadata", applyPlaybackRate, { once: true })
         video.addEventListener("play", applyPlaybackRate)
-        video.play().catch(() => {})
+
+        // If autoplay is blocked (e.g. iOS Low Power Mode) or the video fails,
+        // reveal the video element so its poster attribute still paints.
+        let webglReady = false
+        const showFallback = () => {
+            video.style.opacity = "1"
+            if (webglReady) canvas.style.display = "none"
+        }
+        video.addEventListener("error", showFallback)
+        video.addEventListener("playing", () => {
+            if (!webglReady) return
+            video.style.opacity = ""
+            canvas.style.display = ""
+        })
+        video.play().catch(showFallback)
 
         /* ---- WebGL context with alpha compositing ---- */
-        const gl = canvas.getContext("webgl", {
+        const glOptions: WebGLContextAttributes = {
             alpha: true,
             premultipliedAlpha: false,
             antialias: false,
-        })
+        }
+        const gl = (canvas.getContext("webgl", glOptions) ||
+            canvas.getContext("experimental-webgl", glOptions)) as WebGLRenderingContext | null
         if (!gl) {
             console.warn("WebGL not available — falling back to plain video.")
-            video.style.opacity = "1"
+            showFallback()
             return
         }
 
@@ -484,6 +504,7 @@ const modeVal = mode === "lines" ? 1 : mode === "crosshatch" ? 2 : 0
         document.addEventListener("visibilitychange", handleVisibilityChange)
 
         /* ---- Kick-off when video can play ---- */
+        webglReady = true
         if (video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
             render()
         } else {

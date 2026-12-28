@@ -135,7 +135,18 @@ The `DitheredVideoBackground` component renders a muted `<video>` element that d
 | `poster`         | `string`                            | —            | Poster image before video loads                                 |
 | `class`          | `string`                            | `""`         | Positioning/layout classes for the wrapper, e.g. `"fixed inset-0 w-full h-full"` |
 
-The component respects `prefers-reduced-motion: reduce` — disables the video and canvas, showing a static accent glow instead. If WebGL is unavailable, the plain `<video>` is shown in its place.
+The component respects `prefers-reduced-motion: reduce` — disables the video and canvas, showing a static accent glow instead. If WebGL is unavailable, or autoplay is blocked (for example iOS Low Power Mode), the plain `<video>` is revealed so its poster frame still paints; the shader canvas is hidden for that case.
+
+### Browser support
+
+The background and entrance animations are verified in Chromium, Firefox and WebKit (the Safari engine):
+
+- The video is H.264/yuv420p MP4, muted and `playsinline`, which autoplays in Safari/iOS, Firefox and Chromium. The ping-pong loop is baked into the file, so no reverse-playback API is needed.
+- The shader is WebGL 1.0 with an `experimental-webgl` fallback and a `precision highp`/`mediump` guard for GPUs without fragment high precision. Non-power-of-two textures use `CLAMP_TO_EDGE` + `LINEAR` without mipmaps, as WebGL 1 requires.
+- Card blur is emitted with both `backdrop-filter` and `-webkit-backdrop-filter` (the CSS minifier strips the prefixed rule from stylesheets, so it lives in the card's inline style).
+- Viewport sizing uses `100svh`/`100svw` with `100vh`/`100vw` fallbacks in `global.css`.
+- Entrance animations use CSS custom properties for their stagger delays (`--hero-delay`), so they do not depend on `:nth-of-type` matching across different DOM structures.
+- Tailwind CSS v4 targets Safari 16.4+, Chrome/Edge 111+ and Firefox 128+.
 
 To rebuild the ping-pong clip from a normal forward clip and regenerate its poster:
 
